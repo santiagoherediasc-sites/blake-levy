@@ -1,0 +1,75 @@
+(() => {
+  const S = window.SITE, $ = (q, r = document) => r.querySelector(q);
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const small = matchMedia("(max-width: 760px)").matches;
+  const film = $(".film"), stage = $(".stage"), canvas = $("canvas"), ctx = canvas.getContext("2d");
+  const lines = [...document.querySelectorAll(".line")], reveal = $(".reveal");
+  const C = window.CAMERA, total = C.travel.length, frames = new Array(total);
+  const clamp = (v) => Math.min(1, Math.max(0, v));
+  let pos = still ? 1 : 0, wanted = 0;
+
+  const load = (i) => {
+    if (frames[i]) return;
+    const img = frames[i] = new Image();
+    img.decoding = "async";
+    img.onload = () => { img.ok = true; draw(wanted); };
+    img.src = (small ? S.frames.mobile : S.frames.desktop).replace("{n}", String(i + 1).padStart(4, "0"));
+  };
+  // Primero cuadros salteados para cubrir toda la película, luego el resto
+  if (still) load(total - 1);
+  else {
+    const queue = [...new Set([16, 8, 4, 2, 1].flatMap((s) => Array.from({ length: Math.ceil(total / s) }, (_, k) => k * s)))];
+    let k = 0;
+    const next = () => { if (k >= queue.length) return; const i = queue[k++]; load(i); const f = frames[i]; f.ok ? next() : (f.addEventListener("load", next), f.addEventListener("error", next)); };
+    for (let n = 0; n < 8; n++) next();
+  }
+  // t = recorrido de la cámara. Se elige el cuadro anterior y se completa el zoom y el paneo que faltan,
+  // así la cámara avanza de forma continua también entre cuadro y cuadro.
+  function draw(t) {
+    wanted = t;
+    const { travel, view, zoom, pan } = C, last = total - 1;
+    let i = 0, hi = last;
+    while (i < hi) { const m = (i + hi + 1) >> 1; travel[m] <= t ? i = m : hi = m - 1; }
+    let z = view[i], x = pan[i];
+    if (i < last) { const f = (t - travel[i]) / (travel[i + 1] - travel[i]); z += (view[i + 1] - z) * f; x += (pan[i + 1] - x) * f; }
+    else z += t - travel[last];
+    let j = -1;
+    for (let d = 0; d < total && j < 0; d++) { if (frames[i - d]?.ok) j = i - d; else if (frames[i + d]?.ok) j = i + d; }
+    if (j < 0) return;
+    const img = frames[j], W = canvas.width, H = canvas.height;
+    const s = Math.max(W / img.naturalWidth, H / img.naturalHeight) * Math.max(1, Math.exp(z - zoom[j]) * 1.01);
+    const w = img.naturalWidth * s, h = img.naturalHeight * s;
+    const dx = Math.min((w - W) / 2, Math.max((W - w) / 2, (x - pan[j]) * w));
+    ctx.drawImage(img, (W - w) / 2 + dx, (H - h) / 2, w, h);
+  }
+  const size = () => {
+    const r = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.round(canvas.clientWidth * r); canvas.height = Math.round(canvas.clientHeight * r);
+    draw(wanted);
+  };
+  const paint = () => {
+    draw(pos / S.filmEnd * C.travel[total - 1]); // velocidad constante, incluso mientras entra Blake
+    const b = clamp((pos - S.filmEnd) / ((1 - S.filmEnd) * 0.6));
+    stage.style.setProperty("--b", b.toFixed(4));
+    stage.style.setProperty("--c", clamp((pos - S.filmEnd) / (1 - S.filmEnd)).toFixed(4));
+    reveal.classList.toggle("on", b > 0.01);
+    lines.forEach((l) => l.classList.toggle("on", pos >= +l.dataset.from && pos < +l.dataset.to));
+    stage.classList.toggle("moved", pos > 0.01);
+  };
+  const goal = () => clamp(-film.getBoundingClientRect().top / (film.offsetHeight - innerHeight || 1));
+  const tick = () => {
+    const g = goal();
+    if (g !== pos) { pos += (g - pos) * 0.16; if (Math.abs(g - pos) < 0.0004) pos = g; paint(); }
+    requestAnimationFrame(tick);
+  };
+  addEventListener("resize", size);
+  size(); paint();
+  if (!still) requestAnimationFrame(tick);
+
+  const onScroll = () => {
+    document.body.classList.toggle("scrolled", scrollY > film.offsetHeight - innerHeight * 0.5);
+    document.body.classList.toggle("past", goal() > S.filmEnd);
+  };
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
+  $("[data-year]").textContent = new Date().getFullYear();
+})();
