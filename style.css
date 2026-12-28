@@ -285,3 +285,18 @@ em{font-style:italic;color:var(--gold)}
 .tower img{position:absolute;right:0;top:-24svh;width:72%;height:calc(100% + 48svh);object-fit:cover;object-position:100% 50%;filter:saturate(.8) brightness(.95);transform:translate3d(0,calc(var(--py,0)*-22svh),0);will-change:transform}
 .tower::after{content:"";position:absolute;inset:0;background:linear-gradient(to right,var(--navy) 29%,rgb(var(--velo)/.84) 48%,rgb(var(--velo)/.42) 72%,rgb(var(--velo)/.2)),linear-gradient(to bottom,var(--navy),transparent 24%,transparent 74%,var(--navy))}
 @media(max-width:900px){.tower img{width:100%}.tower::after{background:linear-gradient(rgb(var(--velo)/.77),rgb(var(--velo)/.77)),linear-gradient(to bottom,var(--navy),transparent 24%,transparent 74%,var(--navy))}.say .light{font-size:clamp(34px,6vw,60px)}}
+/* Celular: pie fácil de tocar y licencia legible */
+@media(max-width:760px),(max-height:500px){.foot address a{padding-block:8px}.who .lic{font-size:11.5px!important}}
+/* Celular acostado */
+@media(max-height:500px) and (orientation:landscape){
+  .top,.scrolled.clear .top{padding-block:7px;background:linear-gradient(rgb(var(--nv)/.94),rgb(var(--nv)/.8))}
+  .brand img,.scrolled .brand img{height:38px}.who b{font-size:18px}.who .role{display:none}
+  .hint{display:none}
+  .stage canvas{top:0;height:100%;-webkit-mask-image:none;mask-image:none}
+  .shade{background:linear-gradient(to top,rgb(var(--dp)/.94),rgb(var(--dp)/.72) 20%,transparent 48%)}
+  .line,.line:has(h1){bottom:30px;right:calc(var(--gut) + 96px)}.line h1{font-size:clamp(30px,5.4vw,46px)}.line p{font-size:clamp(22px,3.7vw,34px)}.skip{bottom:18px}
+  .reveal img{top:auto;bottom:0;left:4vw;right:auto;height:calc(100svh - 64px);transform:translate3d(calc((1 - var(--b))*-62vw),0,0);-webkit-mask-image:none;mask-image:none}
+  .reveal-text{left:44vw;right:var(--gut);width:auto;top:calc(50% + 28px);bottom:auto;transform:translateY(calc(-50% + (1 - var(--b))*30px))}
+  .reveal-text h2{font-size:clamp(30px,5.2vw,46px)}.reveal-text p{font-size:16px;margin:10px 0 16px}
+  .reveal .actions{display:flex;flex-wrap:nowrap;gap:10px}.reveal .btn{width:auto;padding:11px 16px;font-size:14px;white-space:nowrap}
+}

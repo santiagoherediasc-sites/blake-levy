@@ -9,19 +9,35 @@
   let pos = still ? 1 : 0, wanted = 0;
 
   let near = -1, busy = 0;
+  // Si la conexión parpadea, el navegador cancela las descargas y no las repite: aquí se vuelven a pedir
+  const again = (img, tries = 0) => {
+    const redo = () => { img.style.visibility = "hidden"; if (tries++ < 20) setTimeout(() => { const set = img.srcset; if (set) { img.srcset = ""; img.srcset = set; } img.src = img.src; }, Math.min(2000, 300 * tries)); };
+    img.addEventListener("error", redo);
+    img.addEventListener("load", () => { img.style.visibility = ""; });
+    addEventListener("online", () => { if (img.complete && !img.naturalWidth) { tries = 0; redo(); } });
+    if (img.src && img.complete && !img.naturalWidth) redo();
+  };
+  document.querySelectorAll("img").forEach((img) => again(img));
   const load = (i) => {
     if (frames[i]) return;
     const img = frames[i] = new Image();
     img.decoding = "async";
     img.onload = () => { img.ok = true; if (Math.abs(i - near) < 10) near = -1; draw(wanted); };
+    again(img);
     img.src = (small ? S.frames.mobile : S.frames.desktop).replace("{n}", String(i + 1).padStart(4, "0"));
   };
   // Primero cuadros salteados para cubrir toda la película, luego el resto
   if (still) load(total - 1);
   else {
     const queue = [...new Set([16, 8, 4, 2, 1].flatMap((s) => Array.from({ length: Math.ceil(total / s) }, (_, k) => k * s)))];
-    let k = 0;
-    const next = () => { if (k >= queue.length) return; const i = queue[k++]; load(i); const f = frames[i]; f.ok ? next() : (f.addEventListener("load", next), f.addEventListener("error", next)); };
+    // Con la entrada ya cubierta (cuadros salteados), pasan primero las fotos de las secciones; después, el resto de la entrada
+    const base = Math.ceil(total / 8), photos = [...document.querySelectorAll('img[loading="lazy"]')];
+    let k = 0, rest;
+    const sections = () => Promise.race([
+      Promise.all(photos.map((p) => { p.loading = "eager"; return p.complete || new Promise((r) => { p.addEventListener("load", r); p.addEventListener("error", r); }); })),
+      new Promise((r) => setTimeout(r, 6000)),
+    ]);
+    const next = () => { if (k >= queue.length) return; if (k >= base && rest !== true) { rest ||= sections().then(() => { rest = true; }); rest.then(next); return; } const i = queue[k++]; load(i); const f = frames[i]; let gone = false; const go = () => { if (!gone) { gone = true; next(); } }; f.ok ? next() : (f.addEventListener("load", go), f.addEventListener("error", () => setTimeout(go, 1000), { once: true })); };
     for (let n = 0; n < 8; n++) next();
   }
   // El navegador va preparando los cuadros que siguen (dos a la vez como máximo) y él mismo administra la memoria.
