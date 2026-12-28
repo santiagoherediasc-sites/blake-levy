@@ -8,11 +8,12 @@
   const clamp = (v) => Math.min(1, Math.max(0, v));
   let pos = still ? 1 : 0, wanted = 0;
 
+  let near = -1, busy = 0;
   const load = (i) => {
     if (frames[i]) return;
     const img = frames[i] = new Image();
     img.decoding = "async";
-    img.onload = () => { img.ok = true; draw(wanted); };
+    img.onload = () => { img.ok = true; if (Math.abs(i - near) < 10) near = -1; draw(wanted); };
     img.src = (small ? S.frames.mobile : S.frames.desktop).replace("{n}", String(i + 1).padStart(4, "0"));
   };
   // Primero cuadros salteados para cubrir toda la película, luego el resto
@@ -23,6 +24,18 @@
     const next = () => { if (k >= queue.length) return; const i = queue[k++]; load(i); const f = frames[i]; f.ok ? next() : (f.addEventListener("load", next), f.addEventListener("error", next)); };
     for (let n = 0; n < 8; n++) next();
   }
+  // El navegador va preparando los cuadros que siguen (dos a la vez como máximo) y él mismo administra la memoria.
+  // No usar createImageBitmap aquí: con scroll rápido tumbaba la pestaña de Chrome (error 11).
+  const prepare = (i) => {
+    if (i === near) return;
+    const dir = near >= 0 && i < near ? -1 : 1; near = i;
+    for (let d = 1; d <= 4 && busy < 2; d++) {
+      const f = frames[i + d * dir];
+      if (!f?.ok || f.warm > performance.now() - 1500) continue;
+      f.warm = performance.now(); busy++;
+      f.decode().catch(() => {}).then(() => { busy--; });
+    }
+  };
   // t = recorrido de la cámara. Se elige el cuadro anterior y se completa el zoom y el paneo que faltan,
   // así la cámara avanza de forma continua también entre cuadro y cuadro.
   function draw(t) {
@@ -36,6 +49,7 @@
     let j = -1;
     for (let d = 0; d < total && j < 0; d++) { if (frames[i - d]?.ok) j = i - d; else if (frames[i + d]?.ok) j = i + d; }
     if (j < 0) return;
+    prepare(j);
     const img = frames[j], W = canvas.width, H = canvas.height;
     const s = Math.max(W / img.naturalWidth, H / img.naturalHeight) * Math.max(1, Math.exp(z - zoom[j]) * 1.01);
     const w = img.naturalWidth * s, h = img.naturalHeight * s;
@@ -57,9 +71,11 @@
     stage.classList.toggle("moved", pos > 0.01);
   };
   const goal = () => clamp(-film.getBoundingClientRect().top / (film.offsetHeight - innerHeight || 1));
-  const tick = () => {
+  let before = 0;
+  const tick = (now = 0) => {
+    const dt = Math.min(50, now - before || 16); before = now; // mismo ritmo en pantallas de 60 y 120 Hz
     const g = goal();
-    if (g !== pos) { pos += (g - pos) * 0.16; if (Math.abs(g - pos) < 0.0004) pos = g; paint(); }
+    if (g !== pos) { pos += (g - pos) * (1 - Math.exp(-dt / 130)); if (Math.abs(g - pos) < 0.0002) pos = g; paint(); }
     requestAnimationFrame(tick);
   };
   addEventListener("resize", size);
