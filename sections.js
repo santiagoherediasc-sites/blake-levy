@@ -61,7 +61,7 @@
   const pin = $(".about .pin");
   pin.addEventListener("touchstart", (e) => { from = [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
   pin.addEventListener("touchend", (e) => {
-    if (!from) return;
+    if (!from || about.style.getPropertyValue("--vis") !== "visible") return;
     const t = e.changedTouches[0], dx = t.clientX - from[0], dy = t.clientY - from[1]; from = null;
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.4) show(tab + (dx < 0 ? 1 : -1));
   }, { passive: true });
@@ -81,7 +81,7 @@
   };
   steps.forEach((el, i) => el.style.setProperty("--n", i));
   addEventListener("resize", stairs); stairs();
-  let spin = 0, ringV = null, clock = 0, born = 0; // giro de los anillos: lento en reposo, rápido con el scroll
+  let spin = 0, ringV = null, clock = 0; // giro de los anillos: lento en reposo, rápido con el scroll
   const frame = (now = 0) => {
     // Torre detrás de la frase: se mueve más lento que la página
     if (near(say)) { const r = say.getBoundingClientRect(); set(say, "--py", ease("say", clamp((r.top + r.height / 2) / innerHeight - 0.5, -1, 1))); }
@@ -91,8 +91,13 @@
       ringV = was + (at - was) * (1 - Math.exp(-dt / 70)); // responde casi al instante, sin saltos de rueda
       spot = Math.abs(tab - spot) < 0.001 ? tab : spot + (tab - spot) * (1 - Math.exp(-dt / 190));
       spin += dt * 0.012 + (ringV - was) * 260 + (spot - old) * 200; set(about, "--r", spin);
-      if (at > -0.65) born = Math.min(1, born + dt / 1100); // Blake entra una sola vez, al llegar a la sección
-      set(about, "--a", 1 - (1 - born) ** 3); set(about, "--z", (spot + 1) / chaps.length);
+      // v = pantallas recorridas desde que la escena queda fija (negativo mientras entra)
+      const v = ease("about", at), d = clamp((v - 0.62) / 1.15, -1, 1);
+      set(about, "--a", 1 - (1 - clamp((v + 0.75) / 1.05)) ** 3);  // se abre la ventana y sube Blake
+      set(about, "--x", 0.22 * d + 0.78 * d ** 3);                 // el titular cruza, más lento en el centro
+      set(about, "--s", s3(clamp((v - 1.15) / 0.75)));             // Blake deja sitio a su historia
+      set(about, "--show", clamp((v - 1.6) / 0.25)); about.style.setProperty("--vis", v > 1.6 ? "visible" : "hidden");
+      set(about, "--z", (spot + clamp((v + 0.75) / 2.6)) / chaps.length);
       chaps.forEach((c, i) => { const x = i - spot; set(c, "--i", x); set(c, "--o", x < 0 ? clamp(1 + x / 0.45) : 1 - 0.4 * clamp(x)); });
       set(about, "--fam", s3(clamp((spot - last + 0.75) / 0.6))); // en la última tarjeta entra la foto con su familia
     }
