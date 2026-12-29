@@ -27,16 +27,58 @@
   $$("[data-split],[data-rise]").forEach((e) => still ? e.classList.add("in") : seen.observe(e));
 
   const links = $$('nav a[href^="#"]:not(.top-cta)').map((a) => [a, $(a.hash)]);
+  ["#testimonials", "#areas"].forEach((q) => links.push([null, $(q)])); // secciones sin enlace en el menú
+  links.sort((a, b) => a[1].compareDocumentPosition(b[1]) & 4 ? -1 : 1);
   const mark = () => {
     let now; links.forEach(([a, s]) => { if (s.getBoundingClientRect().top < innerHeight * 0.5) now = a; });
     if ($("#valuation").getBoundingClientRect().top < innerHeight * 0.5) now = null;
-    links.forEach(([a]) => a === now ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
+    links.forEach(([a]) => !a ? 0 : a === now ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
   };
   addEventListener("scroll", mark, { passive: true }); mark();
   $$(".svc li").forEach((li, i) => li.style.setProperty("--n", i));
-  // Proceso: cada puerta se abre con clic, toque o teclado
-  const doors = $$(".door");
-  doors.forEach((d) => d.addEventListener("click", () => doors.forEach((e) => { const on = e === d; e.classList.toggle("on", on); $$("button", e)[0].setAttribute("aria-expanded", on); })));
+  // Proceso: las puertas avanzan solas cada 5 s mientras se ven; un clic abre la elegida y le da 10 s antes de seguir
+  const doors = $$(".door"), row = $(".doors");
+  let door = 0, turn = 0, seenDoors = false;
+  const openDoor = (n) => { door = n; doors.forEach((e, i) => { e.classList.toggle("on", i === n); $$("button", e)[0].setAttribute("aria-expanded", i === n); }); };
+  const wait = (ms) => {
+    clearTimeout(turn); row.classList.remove("play");
+    if (still || !seenDoors || document.hidden || row.querySelector(":focus-visible")) return;
+    void row.offsetWidth; row.style.setProperty("--t", ms + "ms"); row.classList.add("play"); // la línea dorada marca el tiempo
+    turn = setTimeout(() => { openDoor((door + 1) % doors.length); wait(5000); }, ms);
+  };
+  doors.forEach((d, i) => d.addEventListener("click", () => { openDoor(i); wait(10000); }));
+  new IntersectionObserver(([e]) => { seenDoors = e.isIntersecting; wait(5000); }, { threshold: 0.35 }).observe(row);
+  document.addEventListener("visibilitychange", () => wait(5000));
+  row.addEventListener("focusin", () => wait(5000)); row.addEventListener("focusout", () => setTimeout(() => wait(5000)));
+  // Testimonios: vienen de config.js y cambian con las flechas
+  const T = window.SITE.testimonials || [], [qBack, qNext] = $$(".q-nav .arrow");
+  const quotes = T.map((t) => {
+    const f = document.createElement("figure"), q = document.createElement("blockquote"), c = document.createElement("figcaption"), n = document.createElement("b"), d = document.createElement("span");
+    q.textContent = `“${t.quote}”`; n.textContent = t.name; d.textContent = t.detail; c.append(n, d);
+    if (t.sample) { const m = document.createElement("i"); m.textContent = "Sample"; c.append(m); }
+    f.append(q, c); $(".quotes").append(f); return f;
+  });
+  let voice = 0;
+  const say1 = (n) => { voice = (n + T.length) % T.length; quotes.forEach((f, i) => { f.classList.toggle("on", i === voice); f.setAttribute("aria-hidden", i !== voice); }); };
+  if (T.length) say1(0); else { const p = document.createElement("p"); p.className = "first"; p.textContent = "This is where Blake’s clients will share their experience. If you are one of them, yours can be the first."; $(".quotes").append(p); }
+  if (T.length < 2) $(".q-nav").hidden = true;
+  qBack.addEventListener("click", () => say1(voice - 1)); qNext.addEventListener("click", () => say1(voice + 1));
+  // Áreas: el país se enciende desde la oficina de Boca Raton y las líneas llegan a cada región
+  const NS = "http://www.w3.org/2000/svg", put = (tag, at, up) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); up.append(n); return n; };
+  const reach = put("svg", { viewBox: "0 0 975 625", role: "img", "aria-label": "Map of the United States with all 50 states highlighted" }, $(".reach")), M = window.USMAP, HQ = [821, 556];
+  const far = ([x, y]) => (Math.hypot(x - HQ[0], y - HQ[1]) / 860).toFixed(3);
+  for (const id in M) { const s = put("path", { d: M[id].d, class: "st", "data-s": id }, reach); s.style.setProperty("--n", far(M[id].at)); }
+  ["WA", "CA", "MT", "AZ", "CO", "TX", "MN", "IL", "OK", "TN", "GA", "OH", "NY", "ME", "NC", "AK", "HI"].forEach((id) => {
+    const [x, y] = M[id].at, L = Math.hypot(x - HQ[0], y - HQ[1]), a = put("path", { class: "arc", pathLength: 1, d: `M${HQ}Q${(x + HQ[0]) / 2} ${(y + HQ[1]) / 2 - L * 0.24} ${x} ${y}` }, reach), e = put("circle", { class: "end", cx: x, cy: y, r: 3.6 }, reach);
+    [a, e].forEach((n) => n.style.setProperty("--n", far([x, y])));
+  });
+  put("circle", { class: "ping", cx: HQ[0], cy: HQ[1], r: 7 }, reach); put("circle", { class: "home", cx: HQ[0], cy: HQ[1], r: 7 }, reach);
+  const city = put("text", { x: HQ[0] - 2, y: HQ[1] + 74, "text-anchor": "middle" }, reach); city.textContent = "Boca Raton, Florida";
+  const tip = put("text", { "text-anchor": "middle" }, reach);
+  const point = (e) => { const s = e.target.closest?.(".st"); $(".reach .now")?.classList.remove("now"); tip.textContent = ""; if (!s) return; s.classList.add("now"); const { name, at, box: b } = M[s.dataset.s]; tip.textContent = name; tip.setAttribute("x", Math.min(880, Math.max(80, at[0]))); tip.setAttribute("y", Math.max(24, b[1] - 8)); };
+  reach.addEventListener("pointerover", point); reach.addEventListener("pointerleave", point); reach.addEventListener("click", point);
+  const lightUp = () => { reach.classList.add("in"); setTimeout(() => reach.classList.add("lit"), 2600); };
+  still ? lightUp() : new IntersectionObserver(([e], o) => { if (e.isIntersecting) { lightUp(); o.disconnect(); } }, { threshold: 0.35 }).observe(reach);
   if (still) return;
 
   const say = $(".say"), about = $(".about"), chaps = $$(".chap"), house = $(".house"), sheets = $$(".sheet");
@@ -84,6 +126,7 @@
       set(about, "--show", clamp((v - 1.6) / 0.25)); about.style.setProperty("--vis", v > 1.6 ? "visible" : "hidden");
       set(about, "--z", (spot + clamp((v + 0.75) / 2.6)) / chaps.length);
       chaps.forEach((c, i) => { const x = i - spot; set(c, "--i", x); set(c, "--o", x < 0 ? clamp(1 + x / 0.45) : 1 - 0.4 * clamp(x)); });
+      set(about, "--mid", s3(clamp((spot - 0.25) / 0.6)));        // en la segunda, la de camisa blanca
       set(about, "--fam", s3(clamp((spot - last + 0.75) / 0.6))); // en la última tarjeta entra la foto con su familia
     }
     if (near(house)) set(house, "--e", ease("house", clamp((innerHeight - house.getBoundingClientRect().top) / (innerHeight * 1.3))));

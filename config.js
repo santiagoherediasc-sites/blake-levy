@@ -9,4 +9,7 @@ window.SITE = {
     mobile: "assets/frames/v2/mobile/f_{n}.webp",
   },
   filmEnd: 0.78,    // parte del scroll que ocupa la película; el resto es la entrada de Blake
+  // Testimonios reales y con permiso, copiados tal cual. Vacío = solo se ve la invitación.
+  // { quote: "", name: "", detail: "Business owner, State" },
+  testimonials: [],
 };

@@ -8,7 +8,7 @@
     if (form.elements._honey.value) return;
     let first;
     form.querySelectorAll("[required]").forEach((f) => {
-      const ok = f.type === "email" ? /^\S+@\S+\.\S+$/.test(f.value) : f.type === "tel" ? f.value.replace(/\D/g, "").length >= 7 : f.value.trim().length > 1;
+      const ok = f.type === "checkbox" ? f.checked : f.type === "email" ? /^\S+@\S+\.\S+$/.test(f.value) : f.type === "tel" ? f.value.replace(/\D/g, "").length >= 7 : f.value.trim().length > 1;
       f.setAttribute("aria-invalid", String(!ok)); if (!ok) first ??= f;
     });
     if (first) { status.textContent = "Please check the highlighted fields."; return first.focus(); }
@@ -21,7 +21,7 @@
         body: JSON.stringify({ _subject: form.dataset.subject || "New valuation request", _template: "table", ...data }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || String(j.success) === "false") throw new Error(j.message || r.status);
-      form.reset(); status.textContent = "Thank you. Blake will call you personally.";
+      form.reset(); status.textContent = form.dataset.ok || "Thank you. Blake will call you personally.";
     } catch (err) { console.warn(err); status.textContent = "We could not send this. Please try again, or call 561-870-3436."; }
     finally { button.disabled = false; }
   });
