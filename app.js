@@ -31,7 +31,7 @@
   // siempre desde donde va la persona hacia adelante; 3) las fotos de las secciones, sin frenar lo anterior
   if (still) load(frames, total - 1);
   else {
-    const queue = [...new Set([16, 8, 4, 2, 1].flatMap((s) => Array.from({ length: Math.ceil(total / s) }, (_, k) => k * s)))];
+    const queue = [...new Set([16, 8, 4, 2, 1].flatMap((s) => Array.from({ length: Math.ceil(total / s) }, (_, k) => k * s)))].filter((i) => i < total - 1);
     let k = 0, sharp = 0;
     const nextSharp = () => {
       let i = Math.max(0, at); while (i < total && frames[i]) i++;
@@ -41,8 +41,8 @@
       load(frames, i, nextSharp);
     };
     const next = () => { k < queue.length ? load(lite, queue[k++], next) : nextSharp(); };
-    load(frames, 0);
-    for (let n = 0; n < 8; n++) next();
+    load(frames, 0); load(lite, total - 1); load(frames, total - 1); // la calle y la oficina del final, primero
+    for (let n = 0; n < 24; n++) next(); // 24 a la vez: con 8 la descarga tardaba cuatro veces más
   }
   // El navegador va preparando los cuadros que siguen (dos a la vez como máximo) y él mismo administra la memoria.
   // No usar createImageBitmap aquí: con scroll rápido tumbaba la pestaña de Chrome (error 11).
