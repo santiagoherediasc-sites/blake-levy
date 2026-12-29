@@ -32,15 +32,15 @@ nav{display:flex;align-items:center;gap:30px;font-size:15px}nav a{text-decoratio
 .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%}
 .shade{position:absolute;inset:0;background:linear-gradient(to bottom,rgb(var(--dp)/.82),rgb(var(--dp)/.5) 9%,transparent 24%),linear-gradient(to top,rgb(var(--dp)/.94),rgb(var(--dp)/.72) 17%,transparent 40%)}
-.shade::after{content:"";position:absolute;inset:0;background:rgb(var(--velo));opacity:0;transition:opacity 1.5s var(--ease)}.done .shade::after{opacity:.86}
+.shade::after{content:"";position:absolute;inset:0;background:rgb(var(--velo));opacity:0;transition:opacity .6s var(--ease)}.done .shade::after{opacity:.86}
 .line{position:absolute;left:var(--gut);right:var(--gut);bottom:8vh;opacity:0;transform:translateY(18px);transition:opacity .6s var(--ease),transform .8s var(--ease)}
 .line.on{opacity:1;transform:none}
 .line h1,.line p{font:600 clamp(42px,6.2vw,104px)/1 var(--serif);letter-spacing:-.015em;max-width:13em;text-wrap:balance}
 .line p{font-size:clamp(36px,4.3vw,72px);max-width:none}
 .reveal{position:absolute;inset:0;visibility:hidden}.done .reveal{visibility:visible}
-.done .reveal::before{content:"";position:absolute;left:0;top:0;width:60%;height:100%;background:radial-gradient(ellipse 50% 62% at 50% 52%,rgb(52 92 156/.8),transparent 75%);animation:luz 1.5s var(--ease) both}
-.done .reveal img{animation:silueta 2.4s both}.done .reveal-text{animation:texto 1s 1.2s var(--ease) both}
-@keyframes luz{from{opacity:0}}@keyframes silueta{0%{opacity:0;filter:brightness(0)}32%,46%{opacity:1;filter:brightness(0)}100%{opacity:1;filter:brightness(1)}}@keyframes texto{from{opacity:0;translate:28px 0}}
+.done .reveal::before{content:"";position:absolute;left:0;top:0;width:60%;height:100%;background:radial-gradient(ellipse 50% 62% at 50% 52%,rgb(52 92 156/.8),transparent 75%);animation:luz .7s var(--ease) both}
+.done .reveal img{animation:entra .7s .15s var(--ease) both}.done .reveal-text{animation:texto .7s .3s var(--ease) both}
+@keyframes luz{from{opacity:0}}@keyframes entra{from{opacity:0}}@keyframes texto{from{opacity:0;translate:28px 0}}
 .reveal img{position:absolute;right:max(3vw,calc((100vw - 1500px)/2));bottom:0;height:83svh;width:auto;max-width:none;}
 .reveal-text{position:absolute;left:var(--gut);top:50%;width:min(46vw,680px);transform:translateY(-50%)}
 .reveal-text h2{font-size:clamp(46px,6.6vw,112px);line-height:.98}
