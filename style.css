@@ -28,7 +28,7 @@ nav{display:flex;align-items:center;gap:30px;font-size:15px}nav a{text-decoratio
 .btn[disabled]{opacity:.6;cursor:progress}
 
 /* apertura */
-.film{position:relative;height:620vh;background:var(--navy)}
+.film{position:relative;height:695vh;background:var(--navy)}
 .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%}
 .shade{position:absolute;inset:0;background:linear-gradient(to bottom,rgb(var(--dp)/.82),rgb(var(--dp)/.5) 9%,transparent 24%),linear-gradient(to top,rgb(var(--dp)/.94),rgb(var(--dp)/.72) 17%,transparent 40%)}
@@ -220,7 +220,7 @@ nav a:not(.top-cta){position:relative}nav a:not(.top-cta)::after{content:"";posi
   .house::after{background:linear-gradient(to bottom,var(--navy),rgb(var(--velo)/.72) 22%,rgb(var(--velo)/.8) 76%,var(--navy))}
 }
 @media(max-width:760px){
-  .film{height:520vh}.line{bottom:13svh}.done .reveal::before{width:100%;height:66%}
+  .film{height:580vh}.line{bottom:13svh}.done .reveal::before{width:100%;height:66%}
   .top{gap:10px;padding-block:14px}.brand{gap:10px}.brand img,.scrolled .brand img{height:42px}.who{padding-left:10px}.who b{font-size:20px;white-space:nowrap}.who .role{display:none}.who .lic{font-size:11px;white-space:nowrap}.top-cta{padding:8px 13px;font-size:14px}
   .reveal img{right:50%;height:49svh;bottom:auto;top:13svh;transform:translateX(50%);-webkit-mask-image:linear-gradient(to bottom,#000 72%,transparent);mask-image:linear-gradient(to bottom,#000 72%,transparent)}
   .reveal-text{top:auto;bottom:4svh;right:var(--gut);width:auto;transform:none}
@@ -384,3 +384,6 @@ footer{position:relative;isolation:isolate;overflow:clip;padding:clamp(64px,9vh,
 .voices .q-nav{margin:0;justify-content:space-between;border-top:1px solid rgb(201 164 92/.45);padding-top:22px}
 @media(max-width:900px){.words-grid{grid-template-columns:minmax(0,1fr)}.words-head{text-align:left}.quotes blockquote{font-size:25px}}
 .words{padding-block:clamp(60px,8vh,92px)}.words-head{margin-bottom:clamp(26px,4vh,40px)}.words form.glass{gap:20px;padding-block:clamp(26px,2.6vw,40px)}
+
+.words-head h2 em{display:block}.words-head .lead{margin:18px auto 0;text-wrap:balance;max-width:46em;font-size:clamp(18px,1.5vw,23px);line-height:1.5;color:#33415a}
+@media(max-width:900px){.words-head .lead{margin-inline:0}}
