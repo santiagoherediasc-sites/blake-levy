@@ -24,10 +24,7 @@
     seen.unobserve(target); target.classList.add("in");
     if (!still) $$("[data-count]", target).forEach(count);
   }), { rootMargin: "0px 0px -12% 0px" });
-  // La foto se observa desde su contenedor: recortada por completo no cuenta como visible
-  const end = new IntersectionObserver(([e]) => { if (e.isIntersecting) { e.target.classList.add("in"); end.disconnect(); } }, { threshold: 0.3 });
-  still ? $(".sign").classList.add("in") : end.observe($(".sign")); // la firma está al fondo de la página y no puede subir más
-  $$("[data-split]:not(.sign),[data-rise]").forEach((e) => still ? e.classList.add("in") : seen.observe(e));
+  $$("[data-split],[data-rise]").forEach((e) => still ? e.classList.add("in") : seen.observe(e));
 
   const links = $$('nav a[href^="#"]:not(.top-cta)').map((a) => [a, $(a.hash)]);
   const mark = () => {
@@ -37,10 +34,12 @@
   };
   addEventListener("scroll", mark, { passive: true }); mark();
   $$(".svc li").forEach((li, i) => li.style.setProperty("--n", i));
+  // Proceso: cada puerta se abre con clic, toque o teclado
+  const doors = $$(".door");
+  doors.forEach((d) => d.addEventListener("click", () => doors.forEach((e) => { const on = e === d; e.classList.toggle("on", on); $$("button", e)[0].setAttribute("aria-expanded", on); })));
   if (still) return;
 
-  const say = $(".say"), proc = $(".process"), climb = $(".climb"), steps = $$(".step"), [ghost, line] = $$(".climb path"), about = $(".about"), chaps = $$(".chap"), house = $(".house"), sheets = $$(".sheet");
-  const pinned = (el) => { const r = el.getBoundingClientRect(); return clamp(-r.top / (r.height - innerHeight || 1)); };
+  const say = $(".say"), about = $(".about"), chaps = $$(".chap"), house = $(".house"), sheets = $$(".sheet");
   const near = (el) => { const r = el.getBoundingClientRect(); return r.top < innerHeight * 1.2 && r.bottom > -innerHeight * 0.2; };
   const soft = new Map(); // suaviza cada valor para que el movimiento tenga inercia
   const ease = (key, goal) => { const v = soft.has(key) ? soft.get(key) : goal, n = Math.abs(goal - v) < 0.0003 ? goal : v + (goal - v) * 0.14; soft.set(key, n); return n; };
@@ -67,20 +66,6 @@
   }, { passive: true });
   show(0);
   const s3 = (t) => t * t * (3 - 2 * t);
-  // Escalera de Proceso: ancho y alto de cada escalón, y la línea que la recorre
-  const tall = matchMedia("(max-width: 900px) and (orientation: portrait)");
-  let sx = 0, sy = 0, len = 0, lead = 0;
-  const stairs = () => {
-    const W = innerWidth, H = $(".process .pin").offsetHeight, floor = H * (tall.matches ? 0.9 : 0.84);
-    sx = W * (tall.matches ? 1 : 0.86); sy = H * 0.5; lead = W * (0.3 + (tall.matches ? 0.86 : 0.54));
-    let d = `M${-W * 0.3} ${floor}`;
-    for (let i = 0; i < 4; i++) d += `H${(i + 1) * sx + W * 0.035}V${floor - (i + 1) * sy}`;
-    d += `H${5 * sx + W * 0.3}`;
-    ghost.setAttribute("d", d); line.setAttribute("d", d); len = line.getTotalLength(); line.style.strokeDasharray = len;
-    climb.style.setProperty("--sx", sx + "px"); climb.style.setProperty("--sy", sy + "px");
-  };
-  steps.forEach((el, i) => el.style.setProperty("--n", i));
-  addEventListener("resize", stairs); stairs();
   let spin = 0, ringV = null, clock = 0; // giro de los anillos: lento en reposo, rápido con el scroll
   const frame = (now = 0) => {
     // Torre detrás de la frase: se mueve más lento que la página
@@ -100,14 +85,6 @@
       set(about, "--z", (spot + clamp((v + 0.75) / 2.6)) / chaps.length);
       chaps.forEach((c, i) => { const x = i - spot; set(c, "--i", x); set(c, "--o", x < 0 ? clamp(1 + x / 0.45) : 1 - 0.4 * clamp(x)); });
       set(about, "--fam", s3(clamp((spot - last + 0.75) / 0.6))); // en la última tarjeta entra la foto con su familia
-    }
-    if (near(proc)) {
-      // Se detiene en cada paso (sin quedar quieta del todo) y luego sube en diagonal al siguiente
-      const q = ease("proc", pinned(proc)) * 4.45, f = Math.min(4, Math.floor(q)), u = q - f, at = f + 0.12 * u + (f < 4 ? 0.88 * s3(clamp((u - 0.35) / 0.65)) : 0);
-      climb.style.transform = `translate3d(${(-at * sx).toFixed(1)}px,${(at * sy).toFixed(1)}px,0)`;
-      const run = lead + at * (sx + sy), tail = clamp((q - 4) / 0.4);
-      line.style.strokeDashoffset = Math.max(0, len - run - (len - run) * tail).toFixed(1);
-      steps.forEach((el, i) => set(el, "--k", clamp(q - i, -1, 1.5)));
     }
     if (near(house)) set(house, "--e", ease("house", clamp((innerHeight - house.getBoundingClientRect().top) / (innerHeight * 1.3))));
     clock = now; requestAnimationFrame(frame);

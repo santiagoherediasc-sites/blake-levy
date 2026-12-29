@@ -9,7 +9,7 @@
   $$("[data-year]").forEach((e) => { e.textContent = new Date().getFullYear(); });
   const count = (el) => { const end = +el.dataset.count, t0 = performance.now(); const step = (t) => { const k = Math.min(1, Math.max(0, (t - t0) / 1500)); el.textContent = Math.round(end * (1 - (1 - k) ** 4)).toLocaleString("en-US"); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); };
   const seen = new IntersectionObserver((es) => es.forEach(({ isIntersecting, target }) => { if (!isIntersecting) return; seen.unobserve(target); target.classList.add("in"); $$("[data-count]", target).forEach(count); }), { rootMargin: "0px 0px -8% 0px" });
-  $$("[data-split],[data-rise]").forEach((e) => still || e.matches(".sign") ? e.classList.add("in") : seen.observe(e));
+  $$("[data-split],[data-rise]").forEach((e) => still ? e.classList.add("in") : seen.observe(e));
   const hero = document.querySelector(".b-hero"), ask = document.querySelector(".b-ask"), high = document.querySelector(".b-high");
   const move = () => {
     document.body.classList.toggle("scrolled", scrollY > 40);
