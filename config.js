@@ -3,12 +3,8 @@ window.SITE = {
   email: "Blake.levy@hedgestone.com",        // correo que recibe las solicitudes (FormSubmit)
   phone: "561-870-3436",        // ej.: "+1 555 555 5555"
   calendar: "https://calendly.com/blake-levy-hedgestone",     // enlace de su calendario (Calendly u otro)
-  frames: {
-    lite: "assets/frames/v2/lite/f_{n}.webp",        // película completa en pequeño: carga primero
-    desktop: "assets/frames/v2/desktop/f_{n}.webp",
-    mobile: "assets/frames/v2/mobile/f_{n}.webp",
-  },
-  filmEnd: 0.78,    // parte del scroll que ocupa la película; el resto es la entrada de Blake
+  frames: { path: "assets/frames/v4/{k}/f_{n}.webp" }, // cuadros de la entrada: computador y celular
+  filmEnd: 0.86,    // parte del scroll que ocupa el recorrido; el resto es la entrada de Blake
   // Testimonios. Los de ejemplo llevan sample: true y muestran la etiqueta "Sample".
   // Al recibir uno real: copiarlo tal cual, sin sample, y borrar los de ejemplo.
   testimonials: [
