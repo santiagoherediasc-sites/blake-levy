@@ -54,31 +54,23 @@
   const T = window.SITE.testimonials || [], [qBack, qNext] = $$(".q-nav .arrow");
   const quotes = T.map((t) => {
     const f = document.createElement("figure"), q = document.createElement("blockquote"), c = document.createElement("figcaption"), n = document.createElement("b"), d = document.createElement("span");
-    q.textContent = `“${t.quote}”`; n.textContent = t.name; d.textContent = t.detail; c.append(n, d);
+    q.textContent = t.quote; n.textContent = t.name; d.textContent = t.detail; c.append(n, d);
     if (t.sample) { const m = document.createElement("i"); m.textContent = "Sample"; c.append(m); }
     f.append(q, c); $(".quotes").append(f); return f;
   });
   let voice = 0;
-  const say1 = (n) => { voice = (n + T.length) % T.length; quotes.forEach((f, i) => { f.classList.toggle("on", i === voice); f.setAttribute("aria-hidden", i !== voice); }); };
+  const say1 = (n) => { voice = (n + T.length) % T.length; quotes.forEach((f, i) => { f.classList.toggle("on", i === voice); f.setAttribute("aria-hidden", i !== voice); }); marks.forEach((m, i) => i === voice ? m.setAttribute("aria-current", "true") : m.removeAttribute("aria-current")); };
+  const marks = T.map((t, i) => { const m = document.createElement("button"); m.type = "button"; m.setAttribute("aria-label", `Testimonial ${i + 1}`); m.append(document.createElement("i")); m.addEventListener("click", () => pick(i)); $(".q-dots").append(m); return m; });
+  // Cambian solos cada 6 s mientras se ven; se detienen con el mouse o el teclado encima, y tras un clic esperan 12 s
+  const voices = $(".voices"); let nextQ, seenV = false;
+  const queue = (ms = 6000) => { clearTimeout(nextQ); const go = seenV && !still && T.length > 1 && !document.hidden && !voices.matches(":hover") && !voices.querySelector(":focus-visible"); voices.classList.toggle("play", go); voices.style.setProperty("--wait", ms + "ms"); if (go) nextQ = setTimeout(() => { say1(voice + 1); queue(); }, ms); };
+  const pick = (n) => { say1(n); queue(12000); };
+  new IntersectionObserver(([e]) => { seenV = e.isIntersecting; queue(); }, { threshold: 0.4 }).observe($(".quotes"));
+  ["pointerenter", "pointerleave", "focusin"].forEach((k) => voices.addEventListener(k, () => queue()));
+  voices.addEventListener("focusout", () => setTimeout(() => queue())); document.addEventListener("visibilitychange", () => queue());
   if (T.length) say1(0); else { const p = document.createElement("p"); p.className = "first"; p.textContent = "This is where Blake’s clients will share their experience. If you are one of them, yours can be the first."; $(".quotes").append(p); }
   if (T.length < 2) $(".q-nav").hidden = true;
-  qBack.addEventListener("click", () => say1(voice - 1)); qNext.addEventListener("click", () => say1(voice + 1));
-  // Áreas: el país se enciende desde la oficina de Boca Raton y las líneas llegan a cada región
-  const NS = "http://www.w3.org/2000/svg", put = (tag, at, up) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); up.append(n); return n; };
-  const reach = put("svg", { viewBox: "0 0 975 625", role: "img", "aria-label": "Map of the United States with all 50 states highlighted" }, $(".reach")), M = window.USMAP, HQ = [821, 556];
-  const far = ([x, y]) => (Math.hypot(x - HQ[0], y - HQ[1]) / 860).toFixed(3);
-  for (const id in M) { const s = put("path", { d: M[id].d, class: "st", "data-s": id }, reach); s.style.setProperty("--n", far(M[id].at)); }
-  ["WA", "CA", "MT", "AZ", "CO", "TX", "MN", "IL", "OK", "TN", "GA", "OH", "NY", "ME", "NC", "AK", "HI"].forEach((id) => {
-    const [x, y] = M[id].at, L = Math.hypot(x - HQ[0], y - HQ[1]), a = put("path", { class: "arc", pathLength: 1, d: `M${HQ}Q${(x + HQ[0]) / 2} ${(y + HQ[1]) / 2 - L * 0.24} ${x} ${y}` }, reach), e = put("circle", { class: "end", cx: x, cy: y, r: 3.6 }, reach);
-    [a, e].forEach((n) => n.style.setProperty("--n", far([x, y])));
-  });
-  put("circle", { class: "ping", cx: HQ[0], cy: HQ[1], r: 7 }, reach); put("circle", { class: "home", cx: HQ[0], cy: HQ[1], r: 7 }, reach);
-  const city = put("text", { x: HQ[0] - 2, y: HQ[1] + 74, "text-anchor": "middle" }, reach); city.textContent = "Boca Raton, Florida";
-  const tip = put("text", { "text-anchor": "middle" }, reach);
-  const point = (e) => { const s = e.target.closest?.(".st"); $(".reach .now")?.classList.remove("now"); tip.textContent = ""; if (!s) return; s.classList.add("now"); const { name, at, box: b } = M[s.dataset.s]; tip.textContent = name; tip.setAttribute("x", Math.min(880, Math.max(80, at[0]))); tip.setAttribute("y", Math.max(24, b[1] - 8)); };
-  reach.addEventListener("pointerover", point); reach.addEventListener("pointerleave", point); reach.addEventListener("click", point);
-  const lightUp = () => { reach.classList.add("in"); setTimeout(() => reach.classList.add("lit"), 2600); };
-  still ? lightUp() : new IntersectionObserver(([e], o) => { if (e.isIntersecting) { lightUp(); o.disconnect(); } }, { threshold: 0.35 }).observe(reach);
+  qBack.addEventListener("click", () => pick(voice - 1)); qNext.addEventListener("click", () => pick(voice + 1));
   if (still) return;
 
   const say = $(".say"), about = $(".about"), chaps = $$(".chap"), house = $(".house"), sheets = $$(".sheet");
