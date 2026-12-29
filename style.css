@@ -253,7 +253,8 @@ em{font-style:italic;color:var(--gold)}
 .cards article{grid-template-rows:auto auto auto auto 1fr}.go{align-self:end;justify-self:start;margin-top:8px;color:var(--gold);font-weight:600;text-decoration:none;border-bottom:1px solid;padding:4px 0}.go::after{content:"";position:absolute;inset:0;z-index:3}.go:hover{color:#f3dda6}
 .place{flex-wrap:wrap;gap:6px 14px}.tag{white-space:nowrap}
 /* presentación: Blake entra por la izquierda y el texto va a la derecha */
-@media(min-width:761px){.reveal img{right:auto;height:min(83svh,58vw);left:max(3vw,calc((100vw - 1500px)/2));}.reveal-text{left:max(52vw,calc(50vw + 40px));right:var(--gut);width:auto}}
+@media(min-width:761px){.reveal img{right:auto;height:min(83svh,58vw);left:28.5vw;transform:translateX(-50%)}.reveal-text{left:max(52vw,calc(50vw + 40px));right:var(--gut);width:auto}}
+@media(min-width:1101px) and (min-height:501px){.reveal-text{left:48.5vw}}
 @media(max-width:620px){.svc{grid-template-columns:1fr}.svc li{height:auto;min-height:290px}.svc h3,.svc p{min-height:0}.svc h3{font-size:30px}}
 /* última tarjeta de About: la foto con su familia entra de derecha a izquierda, a la par de la tarjeta */
 .fam{z-index:2;border-radius:50%;overflow:hidden;clip-path:inset(0 0 0 calc((1 - var(--fam,0))*100%))}.fam img{top:0;height:100%;object-fit:cover;filter:saturate(.92);transform:translateX(calc((1 - var(--fam,0))*14%)) scale(1.02)}
