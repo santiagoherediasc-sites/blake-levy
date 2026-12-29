@@ -4,11 +4,11 @@
   const small = matchMedia("(max-width: 760px)").matches;
   const film = $(".film"), stage = $(".stage"), canvas = $("canvas"), ctx = canvas.getContext("2d");
   const lines = [...document.querySelectorAll(".line")], reveal = $(".reveal");
-  const C = window.CAMERA, total = C.travel.length, frames = new Array(total);
+  const C = window.CAMERA, total = C.travel.length, frames = new Array(total), lite = new Array(total);
   const clamp = (v) => Math.min(1, Math.max(0, v));
   let pos = still ? 1 : 0, wanted = 0;
 
-  let near = -1, busy = 0;
+  let near = -1, busy = 0, at = 0, stale = false; // at = cuadro en pantalla; stale = llegó una imagen mejor para él
   // Si la conexión parpadea, el navegador cancela las descargas y no las repite: aquí se vuelven a pedir
   const again = (img, tries = 0) => {
     const redo = () => { img.style.visibility = "hidden"; if (tries++ < 20) setTimeout(() => { const set = img.srcset; if (set) { img.srcset = ""; img.srcset = set; } img.src = img.src; }, Math.min(2000, 300 * tries)); };
@@ -18,26 +18,30 @@
     if (img.src && img.complete && !img.naturalWidth) redo();
   };
   document.querySelectorAll("img").forEach((img) => again(img));
-  const load = (i) => {
-    if (frames[i]) return;
-    const img = frames[i] = new Image();
+  const load = (set, i, done) => {
+    const img = set[i] = new Image();
     img.decoding = "async";
-    img.onload = () => { img.ok = true; if (Math.abs(i - near) < 10) near = -1; draw(wanted); };
+    let gone = false; const go = () => { if (!gone) { gone = true; done?.(); } };
+    img.onload = () => { img.ok = true; if (Math.abs(i - at) < 5) near = -1; stale = true; if (still) draw(wanted); go(); };
+    img.addEventListener("error", () => setTimeout(go, 1000), { once: true });
     again(img);
-    img.src = (small ? S.frames.mobile : S.frames.desktop).replace("{n}", String(i + 1).padStart(4, "0"));
+    img.src = (set === lite ? S.frames.lite : small ? S.frames.mobile : S.frames.desktop).replace("{n}", String(i + 1).padStart(4, "0"));
   };
-  // Primero cuadros salteados para cubrir toda la película, luego el resto
-  if (still) load(total - 1);
+  // 1) la película completa en pequeño, para que el movimiento no tenga saltos; 2) los cuadros nítidos,
+  // siempre desde donde va la persona hacia adelante; 3) las fotos de las secciones, sin frenar lo anterior
+  if (still) load(frames, total - 1);
   else {
     const queue = [...new Set([16, 8, 4, 2, 1].flatMap((s) => Array.from({ length: Math.ceil(total / s) }, (_, k) => k * s)))];
-    // Con la entrada ya cubierta (cuadros salteados), pasan primero las fotos de las secciones; después, el resto de la entrada
-    const base = Math.ceil(total / 8), photos = [...document.querySelectorAll('img[loading="lazy"]')];
-    let k = 0, rest;
-    const sections = () => Promise.race([
-      Promise.all(photos.map((p) => { p.loading = "eager"; return p.complete || new Promise((r) => { p.addEventListener("load", r); p.addEventListener("error", r); }); })),
-      new Promise((r) => setTimeout(r, 6000)),
-    ]);
-    const next = () => { if (k >= queue.length) return; if (k >= base && rest !== true) { rest ||= sections().then(() => { rest = true; }); rest.then(next); return; } const i = queue[k++]; load(i); const f = frames[i]; let gone = false; const go = () => { if (!gone) { gone = true; next(); } }; f.ok ? next() : (f.addEventListener("load", go), f.addEventListener("error", () => setTimeout(go, 1000), { once: true })); };
+    let k = 0, sharp = 0;
+    const nextSharp = () => {
+      let i = Math.max(0, at); while (i < total && frames[i]) i++;
+      if (i >= total) { i = Math.min(at, total - 1); while (i >= 0 && frames[i]) i--; }
+      if (i < 0) return;
+      if (++sharp === 40) document.querySelectorAll('img[loading="lazy"]').forEach((p) => { p.loading = "eager"; });
+      load(frames, i, nextSharp);
+    };
+    const next = () => { k < queue.length ? load(lite, queue[k++], next) : nextSharp(); };
+    load(frames, 0);
     for (let n = 0; n < 8; n++) next();
   }
   // El navegador va preparando los cuadros que siguen (dos a la vez como máximo) y él mismo administra la memoria.
@@ -46,7 +50,7 @@
     if (i === near) return;
     const dir = near >= 0 && i < near ? -1 : 1; near = i;
     for (let d = 1; d <= 4 && busy < 2; d++) {
-      const f = frames[i + d * dir];
+      const f = frames[i + d * dir]?.ok ? frames[i + d * dir] : lite[i + d * dir];
       if (!f?.ok || f.warm > performance.now() - 1500) continue;
       f.warm = performance.now(); busy++;
       f.decode().catch(() => {}).then(() => { busy--; });
@@ -62,19 +66,23 @@
     let z = view[i], x = pan[i];
     if (i < last) { const f = (t - travel[i]) / (travel[i + 1] - travel[i]); z += (view[i + 1] - z) * f; x += (pan[i + 1] - x) * f; }
     else z += t - travel[last];
+    at = i;
+    const has = (k) => frames[k]?.ok || lite[k]?.ok;
     let j = -1;
-    for (let d = 0; d < total && j < 0; d++) { if (frames[i - d]?.ok) j = i - d; else if (frames[i + d]?.ok) j = i + d; }
+    for (let d = 0; d < total && j < 0; d++) { if (has(i - d)) j = i - d; else if (has(i + d)) j = i + d; }
     if (j < 0) return;
     prepare(j);
-    const img = frames[j], W = canvas.width, H = canvas.height;
+    const img = frames[j]?.ok ? frames[j] : lite[j], W = canvas.width, H = canvas.height;
     const s = Math.max(W / img.naturalWidth, H / img.naturalHeight) * Math.max(1, Math.exp(z - zoom[j]) * 1.01);
     const w = img.naturalWidth * s, h = img.naturalHeight * s;
     const dx = Math.min((w - W) / 2, Math.max((W - w) / 2, (x - pan[j]) * w));
     ctx.drawImage(img, (W - w) / 2 + dx, (H - h) / 2, w, h);
   }
   const size = () => {
-    const r = Math.min(devicePixelRatio || 1, 2);
-    canvas.width = Math.round(canvas.clientWidth * r); canvas.height = Math.round(canvas.clientHeight * r);
+    // No se dibuja a más resolución de la que tiene el cuadro (1600x900; 1280x720 en celular): sería trabajo sin nitidez extra
+    const w = canvas.clientWidth, h = canvas.clientHeight, r = Math.min(devicePixelRatio || 1, 2, 1 / Math.max(w / (small ? 1280 : 1600), h / (small ? 720 : 900)) * 1.1);
+    const cw = Math.round(w * r), ch = Math.round(h * r);
+    if (cw !== canvas.width || ch !== canvas.height) { canvas.width = cw; canvas.height = ch; } // en celular la barra del navegador dispara resize al bajar
     draw(wanted);
   };
   const paint = () => {
@@ -91,7 +99,8 @@
   const tick = (now = 0) => {
     const dt = Math.min(50, now - before || 16); before = now; // mismo ritmo en pantallas de 60 y 120 Hz
     const g = goal();
-    if (g !== pos) { pos += (g - pos) * (1 - Math.exp(-dt / 130)); if (Math.abs(g - pos) < 0.0002) pos = g; paint(); }
+    if (stale && g === pos) { stale = false; draw(wanted); }
+    if (g !== pos) { stale = false; pos += (g - pos) * (1 - Math.exp(-dt / 130)); if (Math.abs(g - pos) < 0.0002) pos = g; paint(); }
     requestAnimationFrame(tick);
   };
   addEventListener("resize", size);
